@@ -39,9 +39,10 @@ internal fun Overview(
         Column(Modifier.fillMaxWidth().padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.battery_android_bolt), null)
-                Text("实时输入功率", Modifier.weight(1f), style = type.titleMedium)
+                Text(if (data.estimated) "估算输入功率" else "实时输入功率",
+                    Modifier.weight(1f), style = type.titleMedium)
                 Text(when (data.online) {
-                    "1" -> "USB 已连接"
+                    "1" -> data.adapter ?: "USB 已连接"
                     "0" -> "USB 未连接"
                     else -> "等待数据"
                 }, style = type.labelLarge)
@@ -54,7 +55,15 @@ internal fun Overview(
             HorizontalDivider(color = colors.onPrimaryContainer.copy(alpha = 0.2f))
             Row(Modifier.padding(top = 16.dp)) {
                 Metric("输入电压", data.voltage)
-                Metric("输入电流", data.current)
+                Metric(when {
+                    data.usingPump -> "电荷泵输入电流"
+                    data.estimated -> "估算输入电流"
+                    else -> "输入电流"
+                }, data.current)
+            }
+            if (data.estimated) {
+                Text("按电池充入功率估算，未计入手机耗电和转换损耗。", Modifier.padding(top = 12.dp),
+                    style = type.bodySmall)
             }
         }
     }
@@ -128,7 +137,8 @@ private fun RowScope.Metric(label: String, value: String?) {
 
 @Composable
 internal fun Details(data: Charging) {
-    Section("USB 输入", listOf("输入电压" to data.voltage) + data.input.take(2))
+    Section(if (data.usingPump) "USB 输入（电荷泵）" else "USB 输入",
+        listOf("输入电压" to data.voltage) + data.input.take(2))
     Section("协议与适配器", data.input.drop(2) + ("PPS 节点" to (data.path ?: "未检测到")))
     Section("电池", listOf("电量" to data.capacity, "温度" to data.temperature) + data.battery)
 }
